@@ -547,7 +547,9 @@ enum CreatorArticlesListExtractor {
     }
 
     const column = articlesColumn();
-    const anchors = column
+    // X's current web client: take titles and links from the list data itself.
+    const listData = window.__markxPageData?.articleList(normalizedHandle);
+    const anchors = column && !listData?.loaded
       ? [...column.querySelectorAll('a[href*="/status/"], a[href*="/article/"]')]
       : [];
     const grouped = new Map();
@@ -585,7 +587,7 @@ enum CreatorArticlesListExtractor {
         entry.articlePath = resolved.pathname;
       }
     }
-    const items = [];
+    const items = listData?.loaded ? listData.items : [];
     const seen = new Set();
     for (const entry of grouped.values()) {
       const url = entry.statusID
@@ -608,7 +610,7 @@ enum CreatorArticlesListExtractor {
     // sidebar. Only a spinner inside the main timeline can mean that the
     // Articles list itself is still fetching another page.
     const primaryColumn = document.querySelector('[data-testid="primaryColumn"]');
-    const isLoadingMore = !!primaryColumn?.querySelector('[role="progressbar"]');
+    const isLoadingMore = !!primaryColumn?.querySelector('[role="progressbar"]') || !!listData?.mayHaveMore;
     const columnText = (column?.innerText || "").replace(/\s+/g, " ").toLowerCase();
     const reportsError = [
       "something went wrong",
@@ -633,7 +635,7 @@ enum CreatorArticlesListExtractor {
       "暂无文章"
     ].some((hint) => columnText.includes(hint));
     const hasEmptyState = !!column?.querySelector('[data-testid="emptyState"], [data-testid="empty_state"]');
-    const explicitEmpty = items.length === 0 && !reportsError && (hasEmptyState || reportsEmptyCopy);
+    const explicitEmpty = items.length === 0 && !reportsError && (hasEmptyState || reportsEmptyCopy || (!!listData?.loaded && !listData.mayHaveMore));
     return JSON.stringify({items, atBottom, isLoadingMore, explicitEmpty, scrollHeight, scrollTop});
     """#
 

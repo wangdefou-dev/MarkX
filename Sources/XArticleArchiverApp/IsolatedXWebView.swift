@@ -7,6 +7,7 @@ enum IsolatedXWebView {
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = allowPopups
+        XPageData.install(in: configuration)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.allowsMagnification = true
         return webView

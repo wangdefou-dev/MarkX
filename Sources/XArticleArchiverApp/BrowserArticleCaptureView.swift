@@ -500,10 +500,15 @@ private final class BrowserArticleCaptureController: NSObject, ObservableObject,
       const richRoot = articleView?.querySelector('[data-testid="longformRichTextComponent"]')
         || articleView?.querySelector('[data-testid="twitterArticleRichTextView"]');
       if (!articleView || !richRoot) {
+        // X's current web client has no such markers; read its page data.
+        const structured = window.__markxPageData?.article();
+        if (structured) return JSON.stringify(structured);
         // Not (yet) an Article. Once the Swift side has waited long enough for
         // an Article to appear, fall back to the focal post: long posts and
         // the author's own thread are archived as plain text + media.
         if (window.__markxAllowPostFallback === true && !articleView) {
+          const structuredPost = window.__markxPageData?.post();
+          if (structuredPost) return JSON.stringify(structuredPost);
           const post = (() => {
             const pathID = location.pathname.match(/\/status\/(\d{1,19})(?:\/|$)/i)?.[1];
             if (!pathID) return null;
@@ -1246,7 +1251,10 @@ private final class BrowserArticleCaptureController: NSObject, ObservableObject,
     (() => {
       const ERROR = "__X_CAPTURE_ERROR__:";
       const articleView = document.querySelector('[data-testid="twitterArticleReadView"]');
-      if (!articleView) return ERROR + "文章页还没有加载。";
+      if (!articleView) {
+        const structured = window.__markxPageData?.article(true);
+        return structured ? JSON.stringify(structured) : ERROR + "文章页还没有加载。";
+      }
       const titleNode = articleView.querySelector('[data-testid="twitter-article-title"]');
       const title = (titleNode?.innerText || '').trim();
       if (!title) return ERROR + "文章标题还没有加载。";

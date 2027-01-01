@@ -226,6 +226,15 @@ ps ax -o pid=,command= | rg '/Applications/MarkX\\.app/Contents/MacOS/XArticleAr
 - 视频：`mediaGracePolls`（30 轮）内仍要求真实 MP4；之后脚本标记 `__markxMediaGraceExpired`，视频块可无 MP4，解码为“视频未能转存”占位链接并写入警告。
 - 长帖 / 作者线程：仅 `BrowserCaptureRequest.allowsPostFallback`（粘贴的 status 链接，或已保存为长帖 / 线程的文章重新处理）且 `postFallbackPolls`（15 轮）内没有出现 Article 视图时启用；读取焦点帖及其后连续的作者自回复，`contentType` 为 `long_post` / `thread`。焦点帖含 Article 封面卡时不兜底。博主 Articles 同步仍只保存 X Article。
 
+## 8.7.4 读取页面数据（0.4.5）
+
+- X 从 2026-12-31 起换用新版网页，`data-testid` 标记全部消失。`XPageData` 在文档开始时注入脚本（`IsolatedXWebView.make` 统一安装），收集两处数据：登录后嵌在文档里的 `<script data-graphql-request-stream>`，以及页面自己发出的 `ArticleByTweetId`、`TweetDetail`、`TweetResultByRestId`、`UserArticlesTweets` 响应。脚本不主动发请求。
+- 正文由 `content_state`（Draft.js 结构）转换为 `BrowserArticleCapturePayload`，位置从 Unicode 码点换算为 UTF-16。表格块的 `text` 必须是所有单元格按顺序用换行连接，否则保真校验会拒绝。
+- 旧的元素提取脚本保留：页面仍有 `twitterArticleReadView` 时照旧使用，没有时才读页面数据。
+- 不认识的模块保留“请在原文查看”和原文链接，不让整篇失败。
+- 商单识别仍看页面上的标签文字，去掉正文行和带数字的计数行（浏览量会实时变化，否则内容一直判定为“还在变化”）。
+- 博主列表：最近一页有内容且没有结束标记时视为仍可翻页（`mayHaveMore`）。
+
 ## 8.8 页面加载判定（0.4.1）
 
 - 文章与 Articles 列表采集不再只在 `isLoading == false` 时读取页面：导航开始 `ArticleCaptureStabilityPolicy.loadingInspectionGrace`（2 秒）后即使仍未收到 `didFinish` 也照常执行提取脚本（`canInspectPage`）；加载中脚本报错视为“尚未就绪”。X 是单页应用，正文早于加载完成出现，且部分导航永远不报告完成。
